@@ -1,2 +1,4 @@
 # NERI-matcha
-NERI matcha is an instant matcha in a tube I paste consistency. the word Neri derives from a Japanese word meaning smooth paste. it is meant to provide convenience to matcha lovers without degrading the quality and experience.
+Neri is a concept for a ready-to-use matcha paste in a squeeze tube. Squeeze, stir into milk, and sip a matcha latte without sifting or whisking. The name comes from the Japanese 練り (neri), meaning a smooth, kneaded paste.
+
+This repository hosts a prototype website for the concept. It is an individual student project, not a tested product.
