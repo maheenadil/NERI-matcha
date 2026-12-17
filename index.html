@@ -106,27 +106,27 @@
 
 <section id="shop">
   <h2>Shop Neri</h2>
-  <p class="lead">Each tube is 100 g, which makes about 33 servings. Choose a flavour, quantity and purchase type.</p>
+  <p class="lead">Each tube is 100 g, which makes about 33 servings. Choose a flavour, quantity and purchase type, add it to your cart, and remove anything you change your mind about.</p>
   <div class="shopgrid">
     <div>
       <span class="label">1. Choose a flavour</span>
       <div class="flavours" id="flavours">
-        <button class="flavour on" data-name="Classic">
+        <button class="flavour on" data-name="Classic" type="button">
           <b>Classic</b><small>Pure ceremonial matcha</small>
         </button>
-        <button class="flavour" data-name="Vanilla Maple">
+        <button class="flavour" data-name="Vanilla Maple" type="button">
           <b>Vanilla Maple</b><small>Soft vanilla, warm maple</small>
         </button>
-        <button class="flavour" data-name="Strawberry">
+        <button class="flavour" data-name="Strawberry" type="button">
           <b>Strawberry</b><small>Bright, fruity, pink</small>
         </button>
       </div>
 
       <span class="label">2. Quantity (100 g tubes)</span>
       <div class="qty">
-        <button id="minus" aria-label="Less">−</button>
+        <button id="minus" type="button" aria-label="Less">−</button>
         <span id="qty">1</span>
-        <button id="plus" aria-label="More">+</button>
+        <button id="plus" type="button" aria-label="More">+</button>
       </div>
 
       <span class="label">3. Purchase type</span>
@@ -134,22 +134,21 @@
         <label><input type="radio" name="plan" value="once" checked>One-time: €14.90</label>
         <label><input type="radio" name="plan" value="sub">Neri Club: €13.40 per tube, monthly</label>
       </div>
+      <a class="btn" href="#shop" id="addbtn">Add tube to cart</a>
 
-      <span class="label">4. Add the metal key</span>
-      <div class="toggle">
-        <label><input type="checkbox" id="keyadd"> Metal tube key (€7.00, free with 2 tubes)</label>
-      </div>
-      <p class="note">Free key: every order of 2 or more tubes includes one free key during the launch offer.</p>
-      <a class="btn" href="#signup" id="addbtn">Add to cart</a>
+      <span class="label">4. Metal key</span>
+      <button class="btn alt" id="addkeybtn" type="button" style="margin-left:0">Add key to cart (€7.00)</button>
+      <p class="note">Free key: order 2 or more tubes and the key is free during the launch offer.</p>
     </div>
 
     <div class="summary">
-      <h3>Your order</h3>
-      <div class="row"><span id="linename">Classic × 1</span><span id="lineprice">€14.90</span></div>
-      <div class="row"><span>Key</span><span id="keyprice">Not added</span></div>
+      <h3>Your cart</h3>
+      <div id="cartlines"></div>
       <div class="row"><span>Shipping</span><span>Calculated at checkout</span></div>
-      <div class="row total"><span>Estimated total</span><span id="total">€14.90</span></div>
+      <div class="row total"><span>Estimated total</span><span id="total">€0,00</span></div>
+      <p class="note" id="cartnote"></p>
       <p class="note">Per cup: about €1.49 (one squeeze per cup, to test). VAT assumed 5.5%, to confirm.</p>
+      <button class="btn" type="button" id="checkoutbtn" style="margin-top:14px">Checkout (not connected in prototype)</button>
     </div>
   </div>
 </section>
@@ -219,47 +218,90 @@
 </footer>
 
 <script>
-  const prices = { once: 14.90, sub: 13.40 };
+  const PRICES = { once: 14.90, sub: 13.40 };
   const KEY_PRICE = 7.00;
-  let qty = 1, flavour = "Classic";
+  const state = { flavour: "Classic", qty: 1 };
+  let cart = [];
+  let nextId = 1;
 
   const $ = id => document.getElementById(id);
   const euro = n => "€" + n.toFixed(2).replace(".", ",");
+  const plan = () => document.querySelector('input[name="plan"]:checked').value;
 
-  function plan() { return document.querySelector('input[name="plan"]:checked').value; }
-
-  function update() {
-    const unit = prices[plan()];
-    const tubes = unit * qty;
-    const keyOn = $("keyadd").checked;
-    const keyFree = keyOn && qty >= 2;
-    const keyCost = keyOn && !keyFree ? KEY_PRICE : 0;
-    $("qty").textContent = qty;
-    $("linename").textContent = flavour + " × " + qty;
-    $("lineprice").textContent = euro(tubes);
-    if (!keyOn) $("keyprice").textContent = "Not added";
-    else if (keyFree) $("keyprice").innerHTML = '<span class="free">FREE (launch offer)</span>';
-    else $("keyprice").textContent = euro(KEY_PRICE);
-    $("total").textContent = euro(tubes + keyCost);
-    $("cartcount").textContent = qty + (keyOn ? 1 : 0);
-    $("addbtn").textContent = "Add to cart";
+  function render() {
+    const tubeCount = cart.filter(i => i.type === "tube").reduce((a, i) => a + i.qty, 0);
+    const keyFree = tubeCount >= 2;
+    let total = 0;
+    const box = $("cartlines");
+    box.innerHTML = "";
+    if (!cart.length) {
+      box.innerHTML = '<p class="note">Your cart is empty.</p>';
+    }
+    cart.forEach(item => {
+      const row = document.createElement("div");
+      row.className = "row";
+      const label = document.createElement("span");
+      let priceText;
+      if (item.type === "tube") {
+        const price = PRICES[item.plan] * item.qty;
+        total += price;
+        label.textContent = item.flavour + " × " + item.qty + " (" + (item.plan === "sub" ? "Neri Club" : "one-time") + ")";
+        priceText = euro(price);
+      } else {
+        label.textContent = "Metal key";
+        if (keyFree) {
+          priceText = "FREE";
+        } else {
+          total += KEY_PRICE;
+          priceText = euro(KEY_PRICE);
+        }
+      }
+      const right = document.createElement("span");
+      right.innerHTML = '<b' + (priceText === "FREE" ? ' style="color:var(--straw)"' : '') + '>' + priceText + '</b> ' +
+        '<button type="button" data-id="' + item.id + '" style="border:0;background:none;color:var(--straw);cursor:pointer;font:600 13px system-ui,sans-serif;margin-left:8px">Remove</button>';
+      row.appendChild(label);
+      row.appendChild(right);
+      box.appendChild(row);
+    });
+    $("total").textContent = euro(total);
+    $("cartcount").textContent = cart.reduce((a, i) => a + (i.type === "tube" ? i.qty : 1), 0);
+    const hasKey = cart.some(i => i.type === "key");
+    $("cartnote").textContent = hasKey && tubeCount < 2 ? "Add 1 more tube to get the key free." : "";
   }
+
+  function removeItem(id) {
+    cart = cart.filter(i => i.id !== id);
+    render();
+  }
+
+  document.getElementById("cartlines").addEventListener("click", e => {
+    const id = e.target.dataset && e.target.dataset.id;
+    if (id) removeItem(Number(id));
+  });
 
   document.querySelectorAll(".flavour").forEach(b => b.addEventListener("click", () => {
     document.querySelectorAll(".flavour").forEach(x => x.classList.remove("on"));
     b.classList.add("on");
-    flavour = b.dataset.name;
-    update();
+    state.flavour = b.dataset.name;
   }));
-  $("minus").onclick = () => { if (qty > 1) qty--; update(); };
-  $("plus").onclick = () => { if (qty < 10) qty++; update(); };
-  $("keyadd").onchange = update;
-  document.querySelectorAll('input[name="plan"]').forEach(r => r.onchange = update);
+  $("minus").onclick = () => { if (state.qty > 1) state.qty--; $("qty").textContent = state.qty; };
+  $("plus").onclick = () => { if (state.qty < 10) state.qty++; $("qty").textContent = state.qty; };
 
   $("addbtn").addEventListener("click", e => {
     e.preventDefault();
-    $("addbtn").textContent = "Added (prototype)";
-    update();
+    cart.push({ id: nextId++, type: "tube", flavour: state.flavour, qty: state.qty, plan: plan() });
+    render();
+    $("addbtn").textContent = "Added to cart";
+    setTimeout(() => { $("addbtn").textContent = "Add tube to cart"; }, 1500);
+  });
+
+  $("addkeybtn").addEventListener("click", () => {
+    cart.push({ id: nextId++, type: "key" });
+    render();
+  });
+
+  $("checkoutbtn").addEventListener("click", () => {
+    $("checkoutbtn").textContent = "Checkout is not connected in this prototype";
   });
 
   $("signupform").addEventListener("submit", e => {
@@ -273,7 +315,7 @@
     if (ok) $("email").value = "";
   });
 
-  update();
+  render();
 </script>
 </body>
 </html>
