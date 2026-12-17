@@ -148,7 +148,7 @@
       <div class="row total"><span>Estimated total</span><span id="total">€0,00</span></div>
       <p class="note" id="cartnote"></p>
       <p class="note">Per cup: about €1.49 (one squeeze per cup, to test). VAT assumed 5.5%, to confirm.</p>
-      <button class="btn" type="button" id="checkoutbtn" style="margin-top:14px">Checkout (not connected in prototype)</button>
+      <button class="btn" type="button" id="checkoutbtn" style="margin-top:14px">Checkout</button>
     </div>
   </div>
 </section>
@@ -301,9 +301,6 @@
     render();
   });
 
-  $("checkoutbtn").addEventListener("click", () => {
-    $("checkoutbtn").textContent = "Checkout is not connected in this prototype";
-  });
 
   $("signupform").addEventListener("submit", e => {
     e.preventDefault();
